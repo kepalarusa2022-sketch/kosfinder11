@@ -1,6 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kosfinder/config/supabase_config.dart';
 import 'package:kosfinder/main.dart';
+import 'package:kosfinder/models/kos.dart';
+import 'package:kosfinder/repositories/kos_repository.dart';
+
+class _StubKosRepository implements KosRepository {
+  @override
+  Future<List<Kos>> fetchPublicKos() async => const [];
+}
 
 void main() {
   test('SupabaseConfig default is not configured without dart-define', () {
@@ -21,15 +28,18 @@ void main() {
     );
   });
 
-  testWidgets('Menampilkan halaman siap saat Supabase sudah dikonfigurasi', (
+  testWidgets('Menampilkan daftar kos saat Supabase sudah dikonfigurasi', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const KosFinderApp(isSupabaseConfigured: true));
+    await tester.pumpWidget(
+      KosFinderApp(
+        isSupabaseConfigured: true,
+        kosRepository: _StubKosRepository(),
+      ),
+    );
+    await tester.pumpAndSettle();
 
     expect(find.text('KosFinder'), findsOneWidget);
-    expect(
-      find.textContaining('KosFinder terhubung ke Supabase'),
-      findsOneWidget,
-    );
+    expect(find.text('Belum ada data kos tersedia.'), findsOneWidget);
   });
 }
