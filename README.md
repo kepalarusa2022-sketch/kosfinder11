@@ -1,17 +1,25 @@
-# kosfinder
+# KosFinder
 
-A new Flutter project.
+Aplikasi mobile Android (Flutter) untuk mencari informasi kos di sekitar kampus dan mengelola data kos milik pemilik dengan backend Supabase.
 
-## Getting Started
+## Cara Menjalankan
 
-This project is a starting point for a Flutter application.
+Konfigurasi Supabase **tidak** disimpan di dalam kode maupun file `.env` yang masuk Git. Berikan `SUPABASE_URL` dan `SUPABASE_ANON_KEY` melalui `--dart-define` saat menjalankan atau mem-build aplikasi (ganti nilai contoh di bawah dengan kredensial proyek Supabase Anda):
 
-A few resources to get you started if this is your first Flutter project:
+```bash
+flutter run \
+  --dart-define=SUPABASE_URL=https://contoh-proyek.supabase.co \
+  --dart-define=SUPABASE_ANON_KEY=contoh-anon-key-anda
+```
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+Untuk PowerShell (satu baris):
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```powershell
+flutter run --dart-define=SUPABASE_URL=https://contoh-proyek.supabase.co --dart-define=SUPABASE_ANON_KEY=contoh-anon-key-anda
+```
+
+Untuk build APK:
+
+```powershell
+flutter build apk --release --dart-define=SUPABASE_URL=https://contoh-proyek.supabase.co --dart-define=SUPABASE_ANON_KEY=contoh-anon-key-anda
+```
