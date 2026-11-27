@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config/supabase_config.dart';
+import 'providers/auth_provider.dart';
 import 'providers/kos_provider.dart';
+import 'repositories/auth_repository.dart';
 import 'repositories/kos_repository.dart';
 import 'screens/kos_list_screen.dart';
 
@@ -27,10 +31,12 @@ class KosFinderApp extends StatelessWidget {
     super.key,
     required this.isSupabaseConfigured,
     this.kosRepository,
+    this.authRepository,
   });
 
   final bool isSupabaseConfigured;
   final KosRepository? kosRepository;
+  final AuthRepository? authRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -46,11 +52,18 @@ class KosFinderApp extends StatelessWidget {
       );
     }
 
-    final repository =
+    final resolvedKosRepo =
         kosRepository ?? SupabaseKosRepository(Supabase.instance.client);
+    final resolvedAuthRepo = authRepository ??
+        (kosRepository != null
+            ? _StubGuestAuthRepository()
+            : SupabaseAuthRepository(Supabase.instance.client));
 
-    return ChangeNotifierProvider(
-      create: (_) => KosProvider(repository),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => KosProvider(resolvedKosRepo)),
+        ChangeNotifierProvider(create: (_) => AuthProvider(resolvedAuthRepo)),
+      ],
       child: MaterialApp(
         title: 'KosFinder',
         debugShowCheckedModeBanner: false,
@@ -84,4 +97,34 @@ class _MissingConfigPage extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Fallback auth repository untuk widget test daftar publik tanpa mock auth eksplisit.
+class _StubGuestAuthRepository implements AuthRepository {
+  @override
+  OwnerUser? get currentUser => null;
+
+  @override
+  Stream<OwnerUser?> get authStateChanges => const Stream<OwnerUser?>.empty();
+
+  @override
+  Future<OwnerUser> signIn({
+    required String email,
+    required String password,
+  }) =>
+      Future.error(
+        const AuthRepositoryException('Auth tidak dikonfigurasi pada stub.'),
+      );
+
+  @override
+  Future<OwnerUser> signUp({
+    required String email,
+    required String password,
+  }) =>
+      Future.error(
+        const AuthRepositoryException('Auth tidak dikonfigurasi pada stub.'),
+      );
+
+  @override
+  Future<void> signOut() async {}
 }

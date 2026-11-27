@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/kos.dart';
+import '../providers/auth_provider.dart';
 import '../providers/kos_provider.dart';
 import '../utils/currency_formatter.dart';
 import 'about_screen.dart';
+import 'auth_screen.dart';
 import 'kos_detail_screen.dart';
 
 const List<int> _kPriceFilterPresets = [
@@ -55,11 +57,30 @@ class _KosListScreenState extends State<KosListScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<KosProvider>();
+    final auth = context.watch<AuthProvider>();
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('KosFinder'),
         actions: [
+          if (!auth.isLoggedIn)
+            IconButton(
+              key: const Key('owner_auth_button'),
+              icon: const Icon(Icons.login),
+              tooltip: 'Masuk Pemilik',
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const AuthScreen()),
+                );
+              },
+            )
+          else
+            IconButton(
+              key: const Key('owner_logout_button'),
+              icon: const Icon(Icons.logout),
+              tooltip: 'Keluar Akun',
+              onPressed: auth.isLoading ? null : auth.signOut,
+            ),
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'Muat Ulang',
@@ -78,8 +99,42 @@ class _KosListScreenState extends State<KosListScreen> {
       ),
       body: Column(
         children: [
+          if (auth.isLoggedIn) _buildOwnerBanner(context, auth),
           _buildSearchAndFilterHeader(context, provider),
           Expanded(child: _buildBody(context, provider)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOwnerBanner(BuildContext context, AuthProvider auth) {
+    final theme = Theme.of(context);
+    return Container(
+      width: double.infinity,
+      color: theme.colorScheme.primaryContainer,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Row(
+        children: [
+          Icon(
+            Icons.verified_user_outlined,
+            size: 18,
+            color: theme.colorScheme.onPrimaryContainer,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Pemilik: ${auth.currentUser?.email ?? ''}',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onPrimaryContainer,
+                fontWeight: FontWeight.w600,
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          TextButton(
+            onPressed: auth.isLoading ? null : auth.signOut,
+            child: const Text('Keluar'),
+          ),
         ],
       ),
     );
