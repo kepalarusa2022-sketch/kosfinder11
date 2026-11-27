@@ -3,25 +3,33 @@ import 'package:flutter/foundation.dart';
 import '../models/kos.dart';
 import '../repositories/kos_repository.dart';
 
-/// Mengelola state daftar kos publik beserta pencarian dan filter harga/fasilitas.
+/// Mengelola state daftar kos publik, pencarian/filter, serta CRUD kos pemilik.
 class KosProvider extends ChangeNotifier {
   KosProvider(this._repository);
 
   final KosRepository _repository;
 
   List<Kos> _allKos = const [];
+  List<Kos> _ownerKos = const [];
   bool _isLoading = false;
+  bool _isOwnerLoading = false;
+  bool _isSaving = false;
   String? _errorMessage;
+  String? _actionError;
 
   String _searchQuery = '';
   int? _maxHargaPerBulan;
   final Set<String> _selectedFacilities = <String>{};
 
   bool get isLoading => _isLoading;
+  bool get isOwnerLoading => _isOwnerLoading;
+  bool get isSaving => _isSaving;
   String? get errorMessage => _errorMessage;
+  String? get actionError => _actionError;
   String get searchQuery => _searchQuery;
   int? get maxHargaPerBulan => _maxHargaPerBulan;
   Set<String> get selectedFacilities => Set.unmodifiable(_selectedFacilities);
+  List<Kos> get ownerKos => List.unmodifiable(_ownerKos);
 
   bool get hasActiveFilters =>
       _searchQuery.trim().isNotEmpty ||
@@ -72,6 +80,11 @@ class KosProvider extends ChangeNotifier {
       _allKos.isNotEmpty &&
       items.isEmpty;
 
+  KosManageRepository? get _manageRepo {
+    final repo = _repository;
+    return repo is KosManageRepository ? repo : null;
+  }
+
   /// Mengambil daftar kos publik dari repository tanpa memerlukan login.
   Future<void> loadKos() async {
     _isLoading = true;
@@ -88,6 +101,122 @@ class KosProvider extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     }
+  }
+
+  /// Mengambil daftar kos milik [ownerId] untuk halaman kelola pemilik.
+  Future<void> loadOwnerKos(String ownerId) async {
+    final repo = _manageRepo;
+    if (repo == null) return;
+
+    _isOwnerLoading = true;
+    _actionError = null;
+    notifyListeners();
+
+    try {
+      _ownerKos = await repo.fetchOwnerKos(ownerId);
+    } on KosRepositoryException catch (error) {
+      _actionError = error.message;
+    } catch (_) {
+      _actionError = 'Gagal memuat daftar kos milik Anda.';
+    } finally {
+      _isOwnerLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Menyimpan data kos baru dan memperbarui daftar pemilik serta daftar publik.
+  Future<bool> createKos(Kos kos) async {
+    final repo = _manageRepo;
+    if (repo == null) return false;
+
+    _isSaving = true;
+    _actionError = null;
+    notifyListeners();
+
+    try {
+      final created = await repo.createKos(kos);
+      _ownerKos = [created, ..._ownerKos];
+      _allKos = [created, ..._allKos];
+      return true;
+    } on KosRepositoryException catch (error) {
+      _actionError = error.message;
+      return false;
+    } catch (_) {
+      _actionError = 'Gagal menambah data kos.';
+      return false;
+    } finally {
+      _isSaving = false;
+      notifyListeners();
+    }
+  }
+
+  /// Memperbarui data kos dan menyinkronkan daftar pemilik serta daftar publik.
+  Future<bool> updateKos(Kos kos) async {
+    final repo = _manageRepo;
+    if (repo == null) return false;
+
+    _isSaving = true;
+    _actionError = null;
+    notifyListeners();
+
+    try {
+      final updated = await repo.updateKos(kos);
+      _ownerKos = _ownerKos
+          .map((item) => item.id == updated.id ? updated : item)
+          .toList();
+      _allKos = _allKos
+          .map((item) => item.id == updated.id ? updated : item)
+          .toList();
+      return true;
+    } on KosRepositoryException catch (error) {
+      _actionError = error.message;
+      return false;
+    } catch (_) {
+      _actionError = 'Gagal memperbarui data kos.';
+      return false;
+    } finally {
+      _isSaving = false;
+      notifyListeners();
+    }
+  }
+
+  /// Menghapus data kos dan menyinkronkan daftar pemilik serta daftar publik.
+  Future<bool> deleteKos(String id) async {
+    final repo = _manageRepo;
+    if (repo == null) return false;
+
+    _isSaving = true;
+    _actionError = null;
+    notifyListeners();
+
+    try {
+      await repo.deleteKos(id);
+      _ownerKos = _ownerKos.where((item) => item.id != id).toList();
+      _allKos = _allKos.where((item) => item.id != id).toList();
+      return true;
+    } on KosRepositoryException catch (error) {
+      _actionError = error.message;
+      return false;
+    } catch (_) {
+      _actionError = 'Gagal menghapus data kos.';
+      return false;
+    } finally {
+      _isSaving = false;
+      notifyListeners();
+    }
+  }
+
+  /// Mengosongkan state khusus pemilik saat logout.
+  void clearOwnerData() {
+    _ownerKos = const [];
+    _actionError = null;
+    notifyListeners();
+  }
+
+  void clearActionError() {
+    if (_actionError == null) return;
+    _actionError = null;
+    notifyListeners();
   }
 
   /// Mengubah kata kunci pencarian area atau nama kos (case-insensitive).
