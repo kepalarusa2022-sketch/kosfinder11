@@ -8,6 +8,7 @@ import '../utils/currency_formatter.dart';
 import 'about_screen.dart';
 import 'auth_screen.dart';
 import 'kos_detail_screen.dart';
+import 'owner_kos_screen.dart';
 
 const List<int> _kPriceFilterPresets = [
   500000,
@@ -79,7 +80,7 @@ class _KosListScreenState extends State<KosListScreen> {
               key: const Key('owner_logout_button'),
               icon: const Icon(Icons.logout),
               tooltip: 'Keluar Akun',
-              onPressed: auth.isLoading ? null : auth.signOut,
+              onPressed: auth.isLoading ? null : () => _signOut(auth, provider),
             ),
           IconButton(
             icon: const Icon(Icons.refresh),
@@ -107,8 +108,14 @@ class _KosListScreenState extends State<KosListScreen> {
     );
   }
 
+  Future<void> _signOut(AuthProvider auth, KosProvider provider) async {
+    await auth.signOut();
+    provider.clearOwnerData();
+  }
+
   Widget _buildOwnerBanner(BuildContext context, AuthProvider auth) {
     final theme = Theme.of(context);
+    final kosProvider = context.read<KosProvider>();
     return Container(
       width: double.infinity,
       color: theme.colorScheme.primaryContainer,
@@ -131,8 +138,19 @@ class _KosListScreenState extends State<KosListScreen> {
               overflow: TextOverflow.ellipsis,
             ),
           ),
+          FilledButton.tonal(
+            key: const Key('manage_owner_kos_button'),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const OwnerKosScreen()),
+              );
+            },
+            child: const Text('Kelola Kos'),
+          ),
+          const SizedBox(width: 4),
           TextButton(
-            onPressed: auth.isLoading ? null : auth.signOut,
+            onPressed:
+                auth.isLoading ? null : () => _signOut(auth, kosProvider),
             child: const Text('Keluar'),
           ),
         ],
