@@ -388,7 +388,7 @@ class _KosListScreenState extends State<KosListScreen> {
       );
     }
 
-    return RefreshIndicator(
+    final listView = RefreshIndicator(
       onRefresh: provider.loadKos,
       child: ListView.separated(
         padding: const EdgeInsets.all(16),
@@ -408,6 +408,45 @@ class _KosListScreenState extends State<KosListScreen> {
           );
         },
       ),
+    );
+
+    if (provider.errorMessage == null) {
+      return listView;
+    }
+
+    final theme = Theme.of(context);
+    return Column(
+      children: [
+        Material(
+          color: theme.colorScheme.errorContainer,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.wifi_off,
+                  size: 18,
+                  color: theme.colorScheme.onErrorContainer,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    provider.errorMessage!,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onErrorContainer,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: provider.loadKos,
+                  child: const Text('Coba Lagi'),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Expanded(child: listView),
+      ],
     );
   }
 }

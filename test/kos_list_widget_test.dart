@@ -105,6 +105,28 @@ void main() {
     expect(find.text('Kos Melati'), findsOneWidget);
   });
 
+  testWidgets('US01-AC3: muat ulang saat offline setelah data tampil memunculkan banner error', (
+    WidgetTester tester,
+  ) async {
+    final repo = _FakeKosRepository(items: [_sampleKos()]);
+
+    await tester.pumpWidget(
+      KosFinderApp(
+        isSupabaseConfigured: true,
+        kosRepository: repo,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Kos Melati'), findsOneWidget);
+
+    repo.error = const KosRepositoryException('Tidak dapat terhubung ke server.');
+    await tester.tap(find.byIcon(Icons.refresh));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tidak dapat terhubung ke server.'), findsOneWidget);
+    expect(find.text('Kos Melati'), findsOneWidget);
+  });
+
   testWidgets('US06-AC1: halaman About menampilkan NIM dan Nama pembuat', (
     WidgetTester tester,
   ) async {
