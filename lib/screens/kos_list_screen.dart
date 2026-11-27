@@ -7,6 +7,14 @@ import '../utils/currency_formatter.dart';
 import 'about_screen.dart';
 import 'kos_detail_screen.dart';
 
+const List<int> _kPriceFilterPresets = [
+  500000,
+  1000000,
+  1500000,
+  2000000,
+  3000000,
+];
+
 /// Halaman utama pencari kos (dapat diakses tanpa login).
 class KosListScreen extends StatefulWidget {
   const KosListScreen({super.key});
@@ -16,6 +24,11 @@ class KosListScreen extends StatefulWidget {
 }
 
 class _KosListScreenState extends State<KosListScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  final TextEditingController _customMaxPriceController =
+      TextEditingController();
+  bool _showFilters = false;
+
   @override
   void initState() {
     super.initState();
@@ -24,6 +37,19 @@ class _KosListScreenState extends State<KosListScreen> {
         context.read<KosProvider>().loadKos();
       }
     });
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _customMaxPriceController.dispose();
+    super.dispose();
+  }
+
+  void _resetAllFilters(KosProvider provider) {
+    _searchController.clear();
+    _customMaxPriceController.clear();
+    provider.resetFilters();
   }
 
   @override
@@ -50,18 +76,172 @@ class _KosListScreenState extends State<KosListScreen> {
           ),
         ],
       ),
-      body: _buildBody(context, provider),
+      body: Column(
+        children: [
+          _buildSearchAndFilterHeader(context, provider),
+          Expanded(child: _buildBody(context, provider)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSearchAndFilterHeader(
+    BuildContext context,
+    KosProvider provider,
+  ) {
+    final theme = Theme.of(context);
+
+    return Material(
+      color: theme.colorScheme.surfaceContainerLow,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    key: const Key('search_kos_field'),
+                    controller: _searchController,
+                    onChanged: provider.setSearchQuery,
+                    decoration: InputDecoration(
+                      hintText: 'Cari area atau nama kos...',
+                      prefixIcon: const Icon(Icons.search),
+                      suffixIcon: provider.searchQuery.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Icons.clear),
+                              tooltip: 'Hapus pencarian',
+                              onPressed: () {
+                                _searchController.clear();
+                                provider.setSearchQuery('');
+                              },
+                            )
+                          : null,
+                      border: const OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilterChip(
+                  key: const Key('toggle_filter_button'),
+                  selected: _showFilters || provider.hasActiveFilters,
+                  avatar: const Icon(Icons.tune, size: 18),
+                  label: const Text('Filter'),
+                  onSelected: (_) {
+                    setState(() {
+                      _showFilters = !_showFilters;
+                    });
+                  },
+                ),
+              ],
+            ),
+            if (_showFilters) ...[
+              const SizedBox(height: 12),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 260),
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Harga Maksimal / Bulan',
+                            style: theme.textTheme.labelLarge,
+                          ),
+                          if (provider.hasActiveFilters)
+                            TextButton(
+                              onPressed: () => _resetAllFilters(provider),
+                              child: const Text('Bersihkan'),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          ChoiceChip(
+                            label: const Text('Semua'),
+                            selected: provider.maxHargaPerBulan == null,
+                            onSelected: (_) {
+                              _customMaxPriceController.clear();
+                              provider.setMaxHargaPerBulan(null);
+                            },
+                          ),
+                          for (final preset in _kPriceFilterPresets)
+                            ChoiceChip(
+                              label: Text('<= ${formatRupiah(preset)}'),
+                              selected: provider.maxHargaPerBulan == preset,
+                              onSelected: (_) {
+                                _customMaxPriceController.clear();
+                                provider.setMaxHargaPerBulan(preset);
+                              },
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        key: const Key('custom_max_price_field'),
+                        controller: _customMaxPriceController,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          hintText:
+                              'Atau ketik batas nominal Rp (misal 2000000)',
+                          isDense: true,
+                          border: OutlineInputBorder(),
+                        ),
+                        onChanged: (value) {
+                          final parsed = int.tryParse(value.trim());
+                          provider.setMaxHargaPerBulan(
+                            parsed != null && parsed >= kMinHargaPerBulan
+                                ? parsed
+                                : null,
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Fasilitas',
+                        style: theme.textTheme.labelLarge,
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: kDefaultFacilities.map((facility) {
+                          final selected =
+                              provider.selectedFacilities.contains(facility);
+                          return FilterChip(
+                            label: Text(facility),
+                            selected: selected,
+                            onSelected: (_) =>
+                                provider.toggleFacility(facility),
+                          );
+                        }).toList(),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 
   Widget _buildBody(BuildContext context, KosProvider provider) {
-    if (provider.isLoading && provider.items.isEmpty) {
+    if (provider.isLoading && provider.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
 
     if (provider.errorMessage != null && provider.items.isEmpty) {
       return Center(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -86,7 +266,7 @@ class _KosListScreenState extends State<KosListScreen> {
 
     if (provider.isEmpty) {
       return Center(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -102,6 +282,32 @@ class _KosListScreenState extends State<KosListScreen> {
                 onPressed: provider.loadKos,
                 icon: const Icon(Icons.refresh),
                 label: const Text('Muat Ulang'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (provider.isFilterEmpty) {
+      return Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.search_off, size: 48, color: Colors.grey),
+              const SizedBox(height: 12),
+              const Text(
+                'Tidak ada kos yang sesuai pencarian atau filter.',
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton.icon(
+                key: const Key('empty_reset_filter_button'),
+                onPressed: () => _resetAllFilters(provider),
+                icon: const Icon(Icons.restart_alt),
+                label: const Text('Reset Filter'),
               ),
             ],
           ),
@@ -145,7 +351,8 @@ class _KosCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final statusText = kos.isFull ? 'Penuh' : '${kos.kamarTersedia} kamar tersedia';
+    final statusText =
+        kos.isFull ? 'Penuh' : '${kos.kamarTersedia} kamar tersedia';
 
     return Card(
       clipBehavior: Clip.antiAlias,
