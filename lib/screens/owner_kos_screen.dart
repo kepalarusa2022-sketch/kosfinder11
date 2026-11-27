@@ -65,6 +65,23 @@ class _OwnerKosScreenState extends State<OwnerKosScreen> {
     );
   }
 
+  Future<void> _adjustRooms(Kos kos, int delta) async {
+    final nextRooms = kos.kamarTersedia + delta;
+    if (nextRooms < 0) return;
+
+    final provider = context.read<KosProvider>();
+    final ok = await provider.updateKos(kos.copyWith(kamarTersedia: nextRooms));
+    if (!mounted || ok) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          provider.actionError ?? 'Gagal memperbarui jumlah kamar.',
+        ),
+      ),
+    );
+  }
+
   Future<void> _openForm([Kos? existingKos]) async {
     context.read<KosProvider>().clearActionError();
     await Navigator.of(context).push<bool>(
@@ -174,9 +191,53 @@ class _OwnerKosScreenState extends State<OwnerKosScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text('${kos.area} • ${formatRupiahPerBulan(kos.hargaPerBulan)}'),
-                const SizedBox(height: 4),
-                Text(statusText),
                 const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: kos.isFull
+                            ? Theme.of(context).colorScheme.errorContainer
+                            : Theme.of(context).colorScheme.secondaryContainer,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        statusText,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: kos.isFull
+                                  ? Theme.of(context)
+                                      .colorScheme
+                                      .onErrorContainer
+                                  : Theme.of(context)
+                                      .colorScheme
+                                      .onSecondaryContainer,
+                              fontWeight: FontWeight.w600,
+                            ),
+                      ),
+                    ),
+                    const Spacer(),
+                    IconButton(
+                      key: Key('decrease_room_${kos.id}'),
+                      tooltip: 'Kurangi kamar',
+                      onPressed: provider.isSaving || kos.kamarTersedia <= 0
+                          ? null
+                          : () => _adjustRooms(kos, -1),
+                      icon: const Icon(Icons.remove_circle_outline),
+                    ),
+                    IconButton(
+                      key: Key('increase_room_${kos.id}'),
+                      tooltip: 'Tambah kamar',
+                      onPressed:
+                          provider.isSaving ? null : () => _adjustRooms(kos, 1),
+                      icon: const Icon(Icons.add_circle_outline),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [

@@ -202,22 +202,52 @@ class _KosFormScreenState extends State<KosFormScreen> {
                 },
               ),
               const SizedBox(height: 12),
-              TextFormField(
-                key: const Key('kos_kamar_field'),
-                controller: _kamarController,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Jumlah Kamar Tersedia *',
-                  hintText: 'Isi 0 jika penuh',
-                  border: OutlineInputBorder(),
-                ),
-                validator: (v) {
-                  final parsed = int.tryParse((v ?? '').trim());
-                  if (parsed == null || parsed < 0) {
-                    return 'Jumlah kamar harus angka >= 0.';
-                  }
-                  return null;
-                },
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      key: const Key('kos_kamar_field'),
+                      controller: _kamarController,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Jumlah Kamar Tersedia *',
+                        hintText: 'Isi 0 jika penuh',
+                        border: OutlineInputBorder(),
+                      ),
+                      validator: (v) {
+                        final parsed = int.tryParse((v ?? '').trim());
+                        if (parsed == null || parsed < 0) {
+                          return 'Jumlah kamar harus angka >= 0.';
+                        }
+                        return null;
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    key: const Key('form_decrease_room'),
+                    tooltip: 'Kurangi kamar',
+                    onPressed: () {
+                      final current =
+                          int.tryParse(_kamarController.text.trim()) ?? 0;
+                      if (current > 0) {
+                        _kamarController.text = (current - 1).toString();
+                      }
+                    },
+                    icon: const Icon(Icons.remove_circle_outline),
+                  ),
+                  IconButton(
+                    key: const Key('form_increase_room'),
+                    tooltip: 'Tambah kamar',
+                    onPressed: () {
+                      final current =
+                          int.tryParse(_kamarController.text.trim()) ?? 0;
+                      _kamarController.text = (current + 1).toString();
+                    },
+                    icon: const Icon(Icons.add_circle_outline),
+                  ),
+                ],
               ),
               const SizedBox(height: 12),
               TextFormField(

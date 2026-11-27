@@ -34,7 +34,15 @@ class KosDetailScreen extends StatelessWidget {
               Chip(label: Text(kos.jenisKos)),
               const SizedBox(width: 8),
               Chip(
-                label: Text(statusText),
+                label: Text(
+                  statusText,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: kos.isFull
+                        ? theme.colorScheme.onErrorContainer
+                        : theme.colorScheme.onSecondaryContainer,
+                  ),
+                ),
                 backgroundColor: kos.isFull
                     ? theme.colorScheme.errorContainer
                     : theme.colorScheme.secondaryContainer,

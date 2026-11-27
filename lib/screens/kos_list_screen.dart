@@ -476,13 +476,25 @@ class _KosCard extends StatelessWidget {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  Text(
-                    statusText,
-                    style: theme.textTheme.bodySmall?.copyWith(
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
                       color: kos.isFull
-                          ? theme.colorScheme.error
-                          : theme.colorScheme.secondary,
-                      fontWeight: FontWeight.w600,
+                          ? theme.colorScheme.errorContainer
+                          : theme.colorScheme.secondaryContainer,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      statusText,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: kos.isFull
+                            ? theme.colorScheme.onErrorContainer
+                            : theme.colorScheme.onSecondaryContainer,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],
