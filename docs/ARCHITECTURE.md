@@ -49,3 +49,20 @@ Satu tabel utama `public.kos` (merelasikan ke `auth.users` bawaan Supabase):
 |---|---|---|
 | `provider` | State management ringan berbasis `ChangeNotifier` sesuai pola Screen–Provider–Repository | US01–US05 |
 | `supabase_flutter` | SDK resmi Supabase untuk autentikasi pemilik dan query tabel `kos` dengan RLS | US01–US05 |
+
+## 6. Keputusan (ADR Mini)
+- **K1: Otorisasi lewat RLS Supabase**
+  - *Alasan*: Hak akses ubah dan hapus kos wajib ditegakkan di backend, bukan hanya menyembunyikan tombol di aplikasi.
+  - *Konsekuensi*: Setiap tabel wajib mengaktifkan RLS (`auth.uid() = owner_id`) beserta `GRANT` eksplisit dan diuji dengan dua akun berbeda.
+- **K2: Arsitektur `Screen - Provider - Repository - Supabase`**
+  - *Alasan*: Memisahkan UI, state, dan akses database agar logika dapat diuji dengan unit/widget test tanpa jaringan nyata.
+  - *Konsekuensi*: Screen tidak memanggil `Supabase.instance` secara langsung dan selalu berkomunikasi lewat Provider dan Repository.
+- **K3: Konfigurasi key lewat `--dart-define`**
+  - *Alasan*: Mencegah URL proyek dan key Supabase masuk ke kode sumber maupun riwayat commit Git.
+  - *Konsekuensi*: Setiap perintah `flutter run` dan `flutter build apk` wajib menyertakan flag `--dart-define`.
+- **K4: Nominal harga bertipe `integer` mulai `500000`**
+  - *Alasan*: Tipe angka memastikan penyaringan batas harga maksimal akurat dan sesuai aturan minimal `Rp500.000/bln`.
+  - *Konsekuensi*: Validasi form dan constraint database sama-sama menolak nilai di bawah `500000`.
+- **K5: Pencarian dan filter di sisi client**
+  - *Alasan*: Untuk skala data versi 1, penyaringan di `KosProvider` membuat interaksi langsung responsif tanpa permintaan jaringan berulang.
+  - *Konsekuensi*: Jika jumlah kos nanti berkembang menjadi ribuan baris, filter perlu dipindahkan ke query backend.
